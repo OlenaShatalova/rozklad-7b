@@ -21,6 +21,10 @@ alerts.in.ua ──► apps-script/ (Google Apps Script, щохвилини) ─
 | `workers/push/` | нагадування про уроки (Web Push) | Cloudflare Worker `rozklad-push` | автоматично після push у `main` |
 | `apps-script/` | скрипт тривог | Google Apps Script, прив'язаний до таблиці | вручну: скопіювати `Code.gs` у редактор Apps Script і зберегти |
 
+## Як вносити зміни
+
+Обидва Worker підключені до цього репозиторію через Cloudflare Workers Builds: кожен push у `main` за хвилину-дві автоматично деплоїть сайт (`site/`) і Worker нагадувань (`workers/push/`). Перевірити збірку: Cloudflare → Worker → Deployments.
+
 ## Дані
 
 Усе, що змінюється часто, редагується в **Google Таблиці**, а не в коді:
