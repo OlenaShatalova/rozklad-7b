@@ -1,0 +1,6 @@
+// Сайт розкладу: статичні файли з папки public
+{
+  "name": "rozklad-7b",
+  "compatibility_date": "2025-12-01",
+  "assets": { "directory": "./public" }
+}

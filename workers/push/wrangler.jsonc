@@ -1,0 +1,10 @@
+// Worker нагадувань про уроки (Web Push)
+{
+  "name": "rozklad-push",
+  "main": "worker.js",
+  "compatibility_date": "2025-12-01",
+  // ID сховища: Cloudflare → Storage & databases → Workers KV → rozklad-push
+  "kv_namespaces": [{ "binding": "PUSH", "id": "b8f058f3c0634e7eaba98d5d42f9d11b" }],
+  // щохвилини перевіряти розклад
+  "triggers": { "crons": ["* * * * *"] }
+}

@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Розклад 7-Б</title>
+<meta name="claude:search" content="Шкільний розклад класу з поточним уроком за київським часом і кнопкою входу на онлайн-урок. Показує уроки на день, розклад дзвінків і тиждень, перемикач груп, банер повітряної тривоги та меню для зміни порядку блоків. Синьо-біла дошка розкладу, схожа на шкільний щоденник.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Поточний урок, розклад і посилання на онлайн-уроки 7-Б">
+<meta name="theme-color" content="#2457d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: шапка з класом і групою, блок «зараз», далі уроки дня + дзвінки, тиждень таблицею зі скролом */
+:root{
+  --bg:#f5f7fb; --surface:#ffffff; --ink:#1b2340; --muted:#5d6785; --line:#dde3ef;
+  --accent:#2457d6; --accent-ink:#ffffff; --now:#ffd43b; --now-ink:#3a2c00; --soft:#e8eefc; --warn:#b4540a;
+  --display:"Unbounded",system-ui,sans-serif; --body:"Golos Text",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1424; --surface:#171e33; --ink:#e7ebf7; --muted:#9aa4c2; --line:#2a3452;
+  --accent:#6f95ff; --accent-ink:#0b1020; --now:#ffd43b; --now-ink:#2b2000; --soft:#1d2848; --warn:#ffb36b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1424; --surface:#171e33; --ink:#e7ebf7; --muted:#9aa4c2; --line:#2a3452;
+  --accent:#6f95ff; --accent-ink:#0b1020; --now:#ffd43b; --now-ink:#2b2000; --soft:#1d2848; --warn:#ffb36b; color-scheme:dark}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:900px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px}
+.id{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(24px,5vw,34px);margin:0;letter-spacing:-.01em}
+h2{font-family:var(--display);font-weight:500;font-size:17px;margin:0 0 12px}
+.clock{font-family:var(--mono);color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.clock b{color:var(--ink);font-size:20px;font-weight:500}
+.groups{display:inline-flex;align-items:center;gap:10px;font-size:16px;color:var(--muted)}
+.seg{display:inline-flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
+.seg button{font:inherit;font-family:var(--display);font-weight:700;font-size:22px;line-height:1;border:0;background:transparent;color:var(--ink);min-width:56px;min-height:48px;padding:0 18px;border-radius:11px;cursor:pointer}
+.seg button:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.seg button[aria-pressed="true"],.seg button[aria-pressed="true"]:hover{background:var(--accent);color:var(--accent-ink)}
+
+.now{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:14px}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.now.live .dot{background:#e5484d;box-shadow:0 0 0 4px color-mix(in srgb,#e5484d 25%,transparent)}
+.subject{font-family:var(--display);font-weight:700;font-size:clamp(26px,7vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+.meta{color:var(--muted);margin:0}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.join{justify-self:start;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:600;font-size:18px;padding:14px 26px;border-radius:12px}
+.join:hover{filter:brightness(1.08)}
+button.join{font:inherit;font-weight:600;font-size:18px;border:0;cursor:pointer}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pick a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;font-size:17px;padding:12px 22px;border-radius:12px;border:2px solid var(--accent);color:var(--accent);background:var(--surface)}
+.pick a:hover{background:var(--soft)}
+.pick .off{color:var(--muted);font-size:14px}
+.pick small{display:block;width:100%;color:var(--muted);font-size:14px}
+.lnks{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.nolink{color:var(--warn);font-size:14px;margin:0}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:24px}
+@media (max-width:660px){.grid{grid-template-columns:1fr}}
+.grid>section{min-width:0}
+ol.day{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ol.day li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+ol.day li>span{min-width:0}
+ol.day li.done{opacity:.55}
+ol.day li.cur{background:var(--now);color:var(--now-ink);border-color:var(--now)}
+.n{font-family:var(--mono);font-size:14px;opacity:.7}
+.t{display:block;font-family:var(--mono);font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
+.s{font-weight:600}
+.tag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--muted);margin-left:6px;vertical-align:2px;white-space:nowrap;font-family:var(--body)}
+li.cur .tag{background:color-mix(in srgb,var(--now-ink) 12%,transparent);color:var(--now-ink)}
+.lnk{font:inherit;font-size:14px;font-weight:600;background:var(--accent);color:var(--accent-ink);text-decoration:none;padding:8px 14px;border-radius:10px;border:0;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.lnk:hover{filter:brightness(1.1)}
+.lnk.off{background:transparent;color:var(--muted);border:1px dashed currentColor;font-weight:500;box-shadow:none;cursor:default}
+li.cur .lnk.off{color:var(--now-ink)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td.m{font-family:var(--mono)}
+td.cur{background:var(--now);color:var(--now-ink);font-weight:600}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.week td,.week th{white-space:nowrap}
+.week th.today{color:var(--accent)}
+.week td.today{background:var(--soft)}
+.alarm{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;padding:16px 20px;border-radius:16px;border:2px solid var(--alarm);background:var(--alarm-bg);color:var(--alarm-ink)}
+.alarm .ico{grid-row:span 2;width:44px;height:44px;border-radius:50%;background:var(--alarm);color:var(--alarm-on);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:24px}
+.alarm b{font-family:var(--display);font-weight:700;font-size:clamp(18px,4.5vw,24px);line-height:1.2}
+.alarm span{font-size:15px;min-width:0}
+.alarm.alert{--alarm:#ffffff;--alarm-bg:#7f1d1d;--alarm-ink:#ffffff;--alarm-on:#7f1d1d;border-color:#7f1d1d}
+.alarm.alert.yellow{--alarm-bg:#713f12;--alarm-on:#713f12;border-color:#713f12}
+/* уся сторінка під час тривоги: червоний / жовтий рівень */
+:root.alarm-red{--bg:#f87171;--muted:#3b0d0d;--line:#f3a5a5}
+:root.alarm-yellow{--bg:#facc15;--muted:#3d2e00;--line:#ecd27a}
+@media (prefers-color-scheme:dark){:root.alarm-red:not([data-theme="light"]){--bg:#6b1414;--muted:#ffd2d2;--line:#8a2b2b}:root.alarm-yellow:not([data-theme="light"]){--bg:#6b5304;--muted:#ffeeb0;--line:#8a6d12}}
+:root[data-theme="dark"].alarm-red{--bg:#6b1414;--muted:#ffd2d2;--line:#8a2b2b}
+:root[data-theme="dark"].alarm-yellow{--bg:#6b5304;--muted:#ffeeb0;--line:#8a6d12}
+@media (prefers-reduced-motion:no-preference){body{transition:background-color .4s}}
+.alarm.partial{--alarm:#d97706;--alarm-bg:color-mix(in srgb,#d97706 10%,var(--surface));--alarm-ink:var(--ink);--alarm-on:#fff}
+.alarm.clear{--alarm:#16a34a;--alarm-bg:color-mix(in srgb,#16a34a 10%,var(--surface));--alarm-ink:var(--ink);--alarm-on:#fff}
+@media (prefers-reduced-motion:no-preference){.alarm.alert .ico{animation:pulse 1.6s ease-in-out infinite}}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,#ffffff 30%,transparent)}}
+.hdr-right{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.menu-btn{position:relative;font:inherit;font-weight:600;font-size:16px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);cursor:pointer}
+.menu-btn:hover{background:color-mix(in srgb,var(--accent) 14%,var(--soft))}
+.menu-btn[data-hint="1"]::after{content:"";position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--soft)}
+.sections{display:flex;flex-direction:column;gap:28px}
+.sections section{min-width:0}
+.pair{display:grid;grid-template-columns:1.4fr 1fr;gap:24px}
+@media (max-width:660px){.pair{grid-template-columns:1fr}}
+#menu{border:0;padding:0;border-radius:18px;width:min(460px,calc(100vw - 32px));max-height:85vh;background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+#menu::backdrop{background:rgb(10 15 30/.5)}
+.menu-in{padding:20px;display:flex;flex-direction:column;gap:12px}
+.menu-head{display:flex;justify-content:space-between;align-items:center}
+.menu-head h2{margin:0}
+.menu-x{font:inherit;font-size:20px;width:40px;height:40px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);cursor:pointer}
+#menu h3{margin:10px 0 0;font-family:var(--display);font-weight:500;font-size:15px}
+.menu-note{margin:0;color:var(--muted);font-size:13px}
+.order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.order li{display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.order li span.n{font-family:var(--mono);color:var(--muted);font-size:13px}
+.order button{font:inherit;font-size:18px;width:40px;height:36px;border:0;border-radius:8px;background:var(--soft);color:var(--ink);cursor:pointer}
+.order button:disabled{opacity:.35;cursor:default}
+#orderReset{align-self:flex-start}
+.notify{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.notify p{margin:0;flex:1 1 220px;min-width:0;font-size:15px}
+.notify p small{display:block;color:var(--muted);font-size:13px}
+.notify .btns{display:flex;flex-wrap:wrap;gap:8px}
+.lnk.ghost{background:transparent;color:var(--accent);border:1px solid currentColor;box-shadow:none}
+footer{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+footer select{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .6s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="id">
+      <h1 id="title">7-Б</h1>
+      <div class="groups"><span id="gLabel">Моя група:</span>
+        <div class="seg" role="group" aria-labelledby="gLabel">
+          <button type="button" id="g1" aria-pressed="false">1</button>
+          <button type="button" id="g2" aria-pressed="true">2</button>
+        </div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="clock"><b id="clock">--:--</b> · <span id="date"></span></div>
+      <button type="button" class="menu-btn" id="menuBtn" aria-haspopup="dialog" aria-controls="menu">☰ Меню</button>
+    </div>
+  </header>
+
+  <div class="alarm" id="alarm" role="alert" hidden>
+    <div class="ico" aria-hidden="true">!</div>
+    <b id="alarmTitle"></b>
+    <span id="alarmText"></span>
+  </div>
+
+  <section class="now" id="now" aria-live="polite">
+    <span class="status"><span class="dot"></span><span id="st">Завантаження</span></span>
+    <p class="subject" id="subj">…</p>
+    <p class="meta" id="meta"></p>
+    <div class="bar" id="barWrap" hidden><i id="bar"></i></div>
+    <a class="join" id="join" href="#" target="_blank" rel="noopener" hidden>Приєднатися до уроку →</a>
+    <button type="button" class="join" id="joinPick" aria-expanded="false" aria-controls="pick" hidden>Приєднатися до уроку →</button>
+    <div class="pick" id="pick" hidden></div>
+    <p class="nolink" id="nolink" hidden>Посилання на цей урок ще не додано. Запитай учителя.</p>
+  </section>
+
+  <!-- блоки, порядок яких можна змінити в меню -->
+  <div class="sections" id="sections">
+    <section data-sec="day">
+      <h2 id="dayTitle">Уроки сьогодні</h2>
+      <ol class="day" id="day"></ol>
+    </section>
+    <section data-sec="bells">
+      <h2>Розклад дзвінків</h2>
+      <div class="scroll"><table><thead><tr><th>№</th><th>Урок</th><th>Перерва</th></tr></thead><tbody id="bells"></tbody></table></div>
+    </section>
+    <section data-sec="week">
+      <h2>Розклад на тиждень</h2>
+      <div class="scroll"><table class="week" id="week"></table></div>
+    </section>
+  </div>
+
+  <dialog id="menu" aria-labelledby="menuTitle">
+    <div class="menu-in">
+      <div class="menu-head">
+        <h2 id="menuTitle">Меню</h2>
+        <button type="button" class="menu-x" id="menuClose" aria-label="Закрити меню">✕</button>
+      </div>
+      <div class="notify" id="notify">
+        <p id="notifyText"></p>
+        <div class="btns" id="notifyBtns"></div>
+      </div>
+      <h3>↕️ Порядок блоків</h3>
+      <p class="menu-note">Блок «Зараз іде урок» завжди вгорі. Інші можна переставити, порядок запамʼятається на цьому пристрої.</p>
+      <ol class="order" id="order"></ol>
+      <button type="button" class="lnk ghost" id="orderReset">Скинути порядок</button>
+    </div>
+  </dialog>
+
+  <footer>
+    <span id="src">Завантажую розклад…</span>
+    <span id="alarmSrc"></span>
+    <span id="simBox" hidden>
+      <label for="sim">Перевірити, як виглядає о:</label>
+      <select id="sim">
+        <option value="">зараз (реальний час)</option>
+        <option value="1-09:10">пн 09:10 — урок у групах</option>
+        <option value="2-09:45">вт 09:45 — перерва</option>
+        <option value="4-10:20">чт 10:20 — Інф / Укр. літ по групах</option>
+        <option value="5-10:20">пт 10:20 — урок, що чергується</option>
+        <option value="4-09:10">чт 09:10 — Технології (дівчата / хлопці)</option>
+        <option value="6-11:00">сб 11:00 — вихідний</option>
+      </select>
+      <label for="simAlarm">Тривога:</label>
+      <select id="simAlarm">
+        <option value="">реальні дані</option>
+        <option value="alert">червоний рівень в Олександрії</option>
+        <option value="yellow">жовтий рівень в Олександрії</option>
+        <option value="partial">поруч, в іншій частині області</option>
+        <option value="clear">відбій</option>
+      </select>
+    </span>
+  </footer>
+</div>
+
+<script>
+/* ===== НАЛАШТУВАННЯ САЙТУ ===== */
+const SHEET_ID = "1dVUnen_Qt0XFKnbkipBq4E7_MbO9ww5WzDzrP6c8Dl4"; // ID Google Таблиці (з її посилання)
+const TZ = "Europe/Kyiv";
+const PUSH_URL = "https://rozklad-push.school15.workers.dev"; // Worker нагадувань про уроки
+const ALERTS_URL = ""; // запасна адреса сервісу тривог; основна береться з таблиці: аркуш «Налаштування», параметр «тривоги»
+
+/* Резервна копія: показується, якщо таблиця недоступна і в браузері ще нічого не збережено */
+const FALLBACK = {
+  className:"7-Б", anchor:"2026-10-19", openEarly:5,
+  bells:[["08:00","08:45"],["08:55","09:40"],["10:00","10:45"],["11:05","11:50"],["12:10","12:55"],["13:05","13:50"],["14:00","14:45"],["14:55","15:40"]],
+  subjects:[
+    ["Українська мова","1"],["Українська мова","2"],["Українська література",""],["Англійська мова","1"],["Англійська мова","2"],
+    ["Інформатика","1"],["Інформатика","2"],["Зарубіжна література",""],["Алгебра",""],["Геометрія",""],["Фізика",""],["Хімія",""],
+    ["Біологія",""],["Географія",""],["Історія України",""],["Всесвітня історія",""],["Громадянська освіта",""],
+    ["Здоровʼя, безпека та добробут",""],["Мистецтво",""],["Технології","дівчата"],["Технології","хлопці"],["Фізкультура",""]
+  ].map(([name,group])=>({name,group,teacher:"",link:""})),
+  week:(()=>{const U="Українська мова",L="Українська література",E="Англійська мова",I="Інформатика",Z="Здоровʼя, безпека та добробут";
+    const r=(a,b=a,ab="",bb="")=>({g1:a,g2:b,g1b:ab,g2b:bb});
+    return {
+      1:[r(L),r(E,U),r("Фізкультура"),r("Мистецтво"),r("Алгебра"),r("Біологія"),r(U,E)],
+      2:[r("Історія України"),r(I,U),r(U,E),r(E,I),r("Геометрія"),r("Біологія"),r(Z)],
+      3:[r("Хімія"),r(E,I),r("Мистецтво"),r("Алгебра"),r("Фізика"),r("Зарубіжна література"),r("Географія")],
+      4:[r(U,E),r("Технології"),r(I,L),r("Фізкультура"),r("Геометрія"),r("Всесвітня історія"),r(E,E)],
+      5:[r("Фізкультура"),r(L),r(Z,Z,"Біологія","Біологія"),r("Алгебра"),r("Фізика"),r("Географія"),r("Зарубіжна література","Зарубіжна література","Громадянська освіта","Громадянська освіта")]
+    }})()
+};
+/* ============================== */
+
+const DAYS=["Неділя","Понеділок","Вівторок","Середа","Четвер","Пʼятниця","Субота"];
+const SHORT=["","Пн","Вт","Ср","Чт","Пт"];
+const ON_DAY=["в неділю","в понеділок","у вівторок","в середу","в четвер","в пʼятницю","в суботу"];
+const DAYNUM={"пн":1,"вт":2,"ср":3,"чт":4,"пт":5};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https:\/\//i.test((u||"").trim())?u.trim():"";
+const fmtMin=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const toMin=s=>{const m=String(s).match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:NaN};
+const hm=s=>{const m=String(s).match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,"0")+":"+m[2]:""};
+const norm=s=>String(s??"").trim().replace(/[’'`]/g,"ʼ").toLowerCase();
+
+let DATA=FALLBACK, source="fallback", updatedAt=null, sim=null, group=2; // група за замовчуванням
+
+/* ---------- група ---------- */
+try{const s=localStorage.getItem("group");if(s==="1"||s==="2")group=+s}catch(e){}
+if(location.hash==="#g1"||location.hash==="#g2")group=+location.hash.slice(2);
+function setGroup(g){group=g;try{localStorage.setItem("group",String(g))}catch(e){};render();if(typeof syncPushGroup==="function"){syncPushGroup().then(()=>renderNotify())}}
+$("g1").onclick=()=>setGroup(1); $("g2").onclick=()=>setGroup(2);
+
+/* ---------- читання таблиці ---------- */
+function parseCSV(text){
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true; else if(c===","){row.push(f);f=""}
+    else if(c==="\n"){row.push(f);rows.push(row);row=[];f=""} else if(c!=="\r")f+=c}
+  if(f!==""||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function objects(rows){const h=rows[0].map(norm);return rows.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]??"").trim()])))}
+async function sheet(name){
+  const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}&_=${Date.now()}`;
+  const r=await fetch(url,{cache:"no-store"}); if(!r.ok)throw new Error(name+": "+r.status);
+  const t=await r.text(); if(t.trim().startsWith("<"))throw new Error(name+": немає доступу");
+  return objects(parseCSV(t));
+}
+function isoDate(v){
+  v=String(v).trim(); let m;
+  if(m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+  if(m=v.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/))return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+  return FALLBACK.anchor;
+}
+async function loadSheet(){
+  const [subj,sched,bells,cfg]=await Promise.all(["Предмети","Розклад","Дзвінки","Налаштування"].map(sheet));
+  const set=Object.fromEntries(cfg.map(r=>[norm(r["параметр"]),r["значення"]]));
+  const week={};
+  for(const r of sched){const d=DAYNUM[norm(r["день"]).slice(0,2)],n=parseInt(r["урок"]);if(!d||!n)continue;
+    const v=Object.values(r); // колонки C–F беремо за місцем, якщо заголовок випадково змінили
+    const g1=r["група 1"]??v[2]??"", g2=r["група 2"]??v[3]??"";
+    (week[d]??=[])[n-1]={g1:g1||g2,g2:g2||g1,g1b:r["група 1 (тиждень б)"]??v[4]??"",g2b:r["група 2 (тиждень б)"]??v[5]??""};}
+  const data={
+    className:set["клас"]||FALLBACK.className,
+    anchor:isoDate(set["тиждень а з"]||FALLBACK.anchor),
+    openEarly:parseInt(set["кнопка за, хв"])||5,
+    alertsUrl:safeUrl(set["тривоги"]||""),
+    bells:bells.filter(r=>hm(r["початок"])).map(r=>[hm(r["початок"]),hm(r["кінець"])]),
+    subjects:subj.filter(r=>r["назва"]).map(r=>({name:r["назва"],group:String(r["група"]||"").trim(),teacher:r["вчитель"],link:safeUrl(r["посилання"])})),
+    week
+  };
+  if(!data.bells.length||!Object.values(week).some(d=>d.some(e=>e&&e.g1)))throw new Error("таблиця порожня або змінені заголовки");
+  return data;
+}
+async function refresh(){
+  try{
+    DATA=await loadSheet(); source="sheet"; updatedAt=new Date(); setTimeout(checkAlarm,0);
+    try{localStorage.setItem("data",JSON.stringify({DATA,at:updatedAt.toISOString()}))}catch(e){}
+  }catch(err){
+    console.warn("Таблиця недоступна:",err.message);
+    if(source==="fallback"){try{const c=JSON.parse(localStorage.getItem("data")||"null");if(c){DATA=c.DATA;source="cache";updatedAt=new Date(c.at)}}catch(e){}}
+  }
+  render();
+}
+
+/* ---------- логіка розкладу ---------- */
+function kyivDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date())}
+function isWeekB(weekOffset){const days=Math.round((Date.parse(kyivDate())-Date.parse(DATA.anchor))/864e5);return ((Math.floor(days/7)+weekOffset)%2+2)%2===1}
+function findSubject(name,g){
+  const n=norm(name),list=DATA.subjects.filter(s=>norm(s.name)===n);
+  const variants=list.filter(s=>s.group&&!/^[12]$/.test(s.group)); // напр. «дівчата» / «хлопці»
+  if(variants.length>1)return {name:variants[0].name,teacher:"",link:"",variants:variants.map(v=>({label:v.group.charAt(0).toUpperCase()+v.group.slice(1),teacher:v.teacher,link:safeUrl(v.link)}))};
+  return list.find(s=>s.group===String(g))||list.find(s=>!s.group)||list[0]||{name,teacher:"",link:""};
+}
+function resolve(e,i,weekOffset){
+  const a=group===1?e.g1:e.g2, b=group===1?e.g1b:e.g2b, alt=!!(e.g1b||e.g2b), wb=alt&&isWeekB(weekOffset);
+  const name=(wb&&b)?b:a, other=alt?((wb&&b)?a:(b||a)):"";
+  const s=findSubject(name,group), bell=DATA.bells[i]||["",""];
+  return {n:i+1,name:s.name||name,teacher:s.teacher||(s.variants||[]).map(v=>v.teacher).filter(Boolean).join(" / "),link:safeUrl(s.link),variants:s.variants,start:bell[0],end:bell[1],
+    kind:alt?"alt":(norm(e.g1)!==norm(e.g2)?"group":"all"),other};
+}
+function lessonsFor(wd,wo=0){return (DATA.week[wd]||[]).map((e,i)=>e&&e.g1?resolve(e,i,wo):null).filter(Boolean)}
+function nextSchoolDay(wd){for(let d=1;d<=7;d++){const w=(wd+d)%7;if((DATA.week[w]||[]).length)return w}return 1}
+function tag(l){return l.kind==="group"?`<span class="tag">гр. ${group}</span>`:l.kind==="alt"?`<span class="tag" title="Наступного тижня: ${esc(l.other)}">цього тижня</span>`:""}
+
+function kyivNow(){
+  if(sim)return sim;
+  const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:TZ,weekday:"short",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return {wd:{Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[p.weekday],min:+p.hour*60+ +p.minute,sec:+p.second,label:p.hour+":"+p.minute};
+}
+let pickKey="", pickOpen=false; const dayOpen=new Set();
+function showJoin(l,text){
+  text=text||"Приєднатися до уроку →";
+  const V=(l.variants||[]).filter(v=>v.link);
+  $("joinPick").hidden=true; $("pick").hidden=true;
+  if(l.variants){ // урок з вибором: спершу кнопка, потім варіанти
+    $("join").hidden=true; $("nolink").hidden=V.length>0;
+    if(!V.length)return;
+    const key=l.n+l.name; if(key!==pickKey){pickKey=key;pickOpen=false}
+    $("joinPick").hidden=pickOpen; $("joinPick").textContent=text; $("joinPick").setAttribute("aria-expanded",String(pickOpen));
+    $("pick").innerHTML="<small>Обери свою підгрупу:</small>"+l.variants.map(v=>v.link
+      ?`<a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.label)} →</a>`
+      :`<span class="off">${esc(v.label)}: немає посилання</span>`).join("");
+    $("pick").hidden=!pickOpen;
+    return;
+  }
+  const link=l.link;
+  $("join").hidden=!link; $("nolink").hidden=!!link;
+  if(link){$("join").href=link;$("join").textContent=text}
+}
+$("day").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;dayOpen.add(b.dataset.pick);render()});
+$("joinPick").addEventListener("click",()=>{pickOpen=true;$("joinPick").hidden=true;$("pick").hidden=false;$("joinPick").setAttribute("aria-expanded","true");$("pick").querySelector("a")?.focus()});
+
+/* ---------- відмальовування ---------- */
+function render(){
+  $("g1").setAttribute("aria-pressed",String(group===1)); $("g2").setAttribute("aria-pressed",String(group===2));
+  const t=kyivNow(), L=lessonsFor(t.wd), nd=nextSchoolDay(t.wd), ndo=(t.wd===0||nd<=t.wd)?1:0; // ndo=1: наступний навчальний день уже на наступному тижні
+  $("clock").textContent=t.label;
+  $("date").textContent=sim?DAYS[t.wd]+" (перевірка)":new Intl.DateTimeFormat("uk-UA",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"}).format(new Date());
+  $("title").textContent=DATA.className; document.title="Розклад "+DATA.className;
+
+  let cur=null,next=null;
+  for(const l of L){if(t.min>=toMin(l.start)&&t.min<toMin(l.end)){cur=l;break}if(t.min<toMin(l.start)){next=l;break}}
+
+  $("now").classList.toggle("live",!!cur);
+  $("barWrap").hidden=!cur; $("join").hidden=true; $("nolink").hidden=true; $("joinPick").hidden=true; $("pick").hidden=true;
+  if(cur){
+    const s=toMin(cur.start),e=toMin(cur.end);
+    $("st").textContent=`Зараз іде ${cur.n}-й урок`;
+    $("subj").innerHTML=esc(cur.name)+tag(cur);
+    $("meta").textContent=[cur.teacher,`${cur.start}–${cur.end}`,`до дзвінка ${e-t.min} хв`].filter(Boolean).join(" · ");
+    $("bar").style.width=Math.round((t.min-s+t.sec/60)/(e-s)*100)+"%";
+    showJoin(cur);
+  }else if(next){
+    const wait=toMin(next.start)-t.min;
+    $("st").textContent=next.n===1?"Уроки ще не почались":"Перерва";
+    $("subj").innerHTML="Далі: "+esc(next.name)+tag(next);
+    $("meta").textContent=[`${next.n}-й урок о ${next.start}`,next.teacher,`через ${wait} хв`].filter(Boolean).join(" · ");
+    if(wait<=DATA.openEarly)showJoin(next,"Зайти заздалегідь →");
+  }else{
+    const first=lessonsFor(nd,ndo)[0];
+    $("st").textContent=L.length?"Уроки на сьогодні закінчились":"Вихідний";
+    $("subj").textContent="Відпочивай 🙂";
+    $("meta").textContent=first?`Далі: ${DAYS[nd].toLowerCase()}, ${first.start} — ${first.name}`:"";
+  }
+
+  // сьогоднішні уроки показуємо, доки не скінчився останній; потім — наступний навчальний день
+  const showToday=L.length>0&&t.min<toMin(L[L.length-1].end);
+  const show=showToday?L:lessonsFor(nd,ndo), shownDay=showToday?t.wd:nd, weekOff=showToday?0:ndo;
+  $("dayTitle").textContent=showToday?"Уроки сьогодні":(nd===(t.wd+1)%7?`Уроки на завтра, ${DAYS[nd].toLowerCase()}`:`Уроки ${ON_DAY[nd]}`);
+  $("day").innerHTML=show.map(l=>{
+    const cls=showToday&&t.min>=toMin(l.end)?"done":(cur&&cur.n===l.n?"cur":"");
+    const V=(l.variants||[]).filter(v=>v.link), key=shownDay+"-"+l.n;
+    // посилання активне лише під час уроку і за «кнопка за, хв» до його початку
+    const opens=toMin(l.start)-DATA.openEarly, hasLink=V.length>0||!!l.link;
+    const active=showToday&&t.min>=opens&&t.min<toMin(l.end);
+    const a=!hasLink?`<span class="lnk off">немає посилання</span>`
+      :!active?(showToday&&t.min>=toMin(l.end)?`<span class="lnk off">урок завершено</span>`:`<span class="lnk off" title="Посилання стане активним за ${DATA.openEarly} хв до початку">з ${fmtMin(opens)}</span>`)
+      :V.length?(dayOpen.has(key)
+        ?`<span class="lnks">${V.map(v=>`<a class="lnk" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.label)} →</a>`).join("")}</span>`
+        :`<button type="button" class="lnk" data-pick="${key}">Зайти на урок →</button>`)
+      :l.link?`<a class="lnk" href="${esc(l.link)}" target="_blank" rel="noopener">Зайти на урок →</a>`:`<span class="lnk off">немає посилання</span>`;
+    return `<li class="${cls}"><span class="n">${l.n}</span><span><span class="s">${esc(l.name)}</span>${tag(l)}<span class="t">${esc([`${l.start}–${l.end}`,l.teacher].filter(Boolean).join(" · "))}</span></span>${a}</li>`}).join("");
+
+  const B=DATA.bells;
+  // урок → підсвічуємо № і час уроку; перерва → лише клітинку перерви після попереднього уроку
+  const brk=!cur&&next&&next.n>1&&showToday?next.n-1:0;
+  $("bells").innerHTML=B.map((b,i)=>{const on=cur&&cur.n===i+1?' cur':'', br=brk===i+1?' cur':'';
+    return `<tr><td class="m${on}">${i+1}</td><td class="m${on}">${b[0]}–${b[1]}</td><td class="m${br}">${B[i+1]?toMin(B[i+1][0])-toMin(b[1])+" хв":""}</td></tr>`}).join("");
+
+  const days=[1,2,3,4,5], max=Math.max(0,...days.map(d=>(DATA.week[d]||[]).length));
+  let h=`<thead><tr><th>№</th>${days.map(d=>`<th class="${d===shownDay?"today":""}">${SHORT[d]}</th>`).join("")}</tr></thead><tbody>`;
+  for(let i=0;i<max;i++){h+=`<tr><td class="m">${i+1}</td>${days.map(d=>{const e=(DATA.week[d]||[])[i],c=d===shownDay?"today":"";if(!e||!e.g1)return `<td class="${c}"></td>`;const l=resolve(e,i,weekOff);return `<td class="${c}">${esc(l.name)}${tag(l)}</td>`}).join("")}</tr>`}
+  $("week").innerHTML=h+"</tbody>";
+
+  const at=updatedAt?new Intl.DateTimeFormat("uk-UA",{timeZone:TZ,hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}).format(updatedAt):"";
+  $("src").textContent=source==="sheet"?`Розклад оновлено о ${at}`:source==="cache"?`Немає звʼязку. Показую розклад, збережений ${at}`:"Показую вбудовану копію розкладу";
+  $("simBox").hidden=!(location.hash==="#test"||source==="fallback");
+}
+
+$("sim").addEventListener("change",e=>{
+  const v=e.target.value;if(!v){sim=null}else{const[wd,t]=v.split("-");sim={wd:+wd,min:toMin(t),sec:0,label:t}}
+  render();
+});
+
+/* ---------- тривоги ---------- */
+let alarm={status:"unknown"}, lastStatus=null, clearedAt=0, simAlarm="", alarmChecked=null;
+const hhmm=iso=>{try{return new Intl.DateTimeFormat("uk-UA",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(new Date(iso))}catch(e){return ""}};
+async function checkAlarm(){
+  const url=(DATA&&DATA.alertsUrl)||ALERTS_URL;
+  if(!url||document.hidden)return;
+  try{const r=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now());alarm=await r.json()}catch(e){alarm={status:"unknown"}}
+  alarmChecked=new Date();
+  if(alarm.status==="clear"&&lastStatus==="alert")clearedAt=Date.now();
+  if(alarm.status!=="unknown")lastStatus=alarm.status;
+  renderAlarm();
+}
+function renderAlarm(){
+  const a=simAlarm?{status:simAlarm==="yellow"?"alert":simAlarm,level:simAlarm==="yellow"?"yellow":"red",
+    title:simAlarm==="yellow"?"Попередня загроза":"Повітряна тривога",place:"м. Олександрія",since:new Date(Date.now()-12*60000).toISOString()}:alarm;
+  const level=a.status==="alert"?(a.level==="yellow"?"yellow":"red"):"";
+  document.documentElement.classList.toggle("alarm-red",level==="red");
+  document.documentElement.classList.toggle("alarm-yellow",level==="yellow");
+  const ago=a.since?Math.max(0,Math.round((Date.now()-Date.parse(a.since))/60000)):null;
+  const when=a.since?` · з ${hhmm(a.since)}`+(ago!==null?` (${ago<60?ago+" хв":Math.floor(ago/60)+" год "+(ago%60)+" хв"})`:""):"";
+  const box=$("alarm"), showClear=simAlarm==="clear"||(a.status==="clear"&&Date.now()-clearedAt<10*60000);
+  box.className="alarm "+a.status+(level?" "+level:"");
+  if(a.status==="alert"){
+    $("alarmTitle").textContent=a.title||(level==="yellow"?"Попередня загроза":"Повітряна тривога");
+    $("alarmText").textContent=`${a.place||""}${when}`;
+    box.hidden=false;
+  }else if(a.status==="partial"){
+    $("alarmTitle").textContent=`${a.title||"Тривога"} в області`;
+    $("alarmText").textContent=`${a.place||"Частина Кіровоградської області"}${when}. В Олександрії тривоги немає.`;
+    box.hidden=false;
+  }else if(a.status==="clear"&&showClear){
+    $("alarmTitle").textContent="Відбій тривоги";
+    $("alarmText").textContent="В Олександрії тривоги немає.";
+    box.hidden=false;
+  }else box.hidden=true;
+  box.querySelector(".ico").textContent=a.status==="clear"?"✓":"!";
+  // рядок діагностики внизу сторінки
+  const url=(DATA&&DATA.alertsUrl)||ALERTS_URL;
+  const names={alert:"тривога в Олександрії",partial:"тривога в області",clear:"немає"};
+  $("alarmSrc").textContent=!url?"· Тривоги: не підключено":
+    alarm.status==="unknown"?`· Тривоги: немає даних${alarm.error?" ("+alarm.error+")":""}`:
+    `· Тривоги: ${names[alarm.status]||alarm.status}${alarm.checked?", дані о "+hhmm(alarm.checked):""}`;
+}
+$("simAlarm").addEventListener("change",e=>{simAlarm=e.target.value;renderAlarm()});
+checkAlarm(); setInterval(checkAlarm,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAlarm()});
+
+render(); refresh();
+setInterval(render,15000);
+setInterval(refresh,5*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js?push="+encodeURIComponent(PUSH_URL)).catch(()=>{})}
+
+/* ---------- нагадування про уроки ---------- */
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+const pushOK="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&location.protocol==="https:";
+const post=(p,b)=>fetch(PUSH_URL+p,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(b)});
+const keyBytes=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");const b=atob(s+"===".slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function currentSub(){if(!pushOK)return null;const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null}
+async function renderNotify(msg){
+  const box=$("notify"),txt=$("notifyText"),btns=$("notifyBtns");
+  btns.innerHTML=""; box.hidden=false;
+  if(!PUSH_URL){txt.innerHTML="🔔 Нагадування<small>У цій копії сайту нагадування вимкнено.</small>";$("menuBtn").dataset.hint="0";return}
+  const add=(label,fn,ghost)=>{const b=document.createElement("button");b.type="button";b.className="lnk"+(ghost?" ghost":"");b.textContent=label;b.onclick=fn;btns.appendChild(b)};
+  $("menuBtn").dataset.hint="0";
+  if(!pushOK){
+    txt.innerHTML=isIOS&&!standalone?"🔔 Нагадування про уроки<small>На iPhone спершу додай сайт на головний екран: «Поділитися» → «На початковий екран», і відкрий його звідти.</small>"
+      :"🔔 Нагадування про уроки<small>Цей браузер не підтримує сповіщення. Спробуй Chrome.</small>";
+    return;
+  }
+  if(Notification.permission==="denied"){txt.innerHTML="🔕 Сповіщення заборонені<small>Дозволь їх у налаштуваннях браузера для цього сайту, потім онови сторінку.</small>";return}
+  const sub=await currentSub();
+  $("menuBtn").dataset.hint=sub?"0":"1"; // крапка на «Меню», поки нагадування не увімкнені
+  if(sub){
+    txt.innerHTML=`🔔 Нагадування увімкнено<small>${esc(msg||`Сповіщення прийде за ${DATA.openEarly} хв до кожного уроку ${group}-ї групи.`)}</small>`;
+    add("Пробне через 20 с",testPush,true); add("Вимкнути",disablePush,true);
+  }else{
+    txt.innerHTML=`🔔 Нагадування про уроки<small>${esc(msg||`Телефон нагадає за ${DATA.openEarly} хв до уроку, натиснеш — і одразу на урок.`)}</small>`;
+    add("Увімкнути нагадування",enablePush);
+  }
+}
+async function enablePush(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted")return renderNotify();
+    const {key}=await (await fetch(PUSH_URL+"/vapid")).json();
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
+    const r=await post("/subscribe",{endpoint:sub.endpoint,group});
+    if(!r.ok)throw new Error("сервер відповів "+r.status);
+    try{localStorage.setItem("pushGroup",String(group))}catch(e){}
+    renderNotify();
+  }catch(e){renderNotify("Не вдалося увімкнути: "+e.message+". Спробуй ще раз.")}
+}
+async function disablePush(){
+  try{const s=await currentSub();if(s){await post("/unsubscribe",{endpoint:s.endpoint}).catch(()=>{});await s.unsubscribe()}}catch(e){}
+  renderNotify("Нагадування вимкнено.");
+}
+async function testPush(){
+  try{const s=await currentSub();const r=await post("/test",{endpoint:s.endpoint,delay:20});const j=await r.json();
+    renderNotify(j.ok?"Пробне прийде через 20 секунд. Закрий сайт і заблокуй екран, щоб перевірити роботу у фоні.":"Не вдалося надіслати ("+(j.error||j.status)+"). Вимкни й увімкни нагадування знову.");
+  }catch(e){renderNotify("Немає звʼязку з сервером нагадувань.")}
+}
+async function syncPushGroup(){ // якщо дитина змінила групу — повідомляємо сервер
+  const s=await currentSub().catch(()=>null); if(!s)return;
+  let saved=null;try{saved=localStorage.getItem("pushGroup")}catch(e){}
+  if(saved!==String(group)){await post("/subscribe",{endpoint:s.endpoint,group}).catch(()=>{});try{localStorage.setItem("pushGroup",String(group))}catch(e){}}
+}
+renderNotify(); syncPushGroup();
+
+/* ---------- меню і порядок блоків ---------- */
+const SECS={day:"Уроки сьогодні",bells:"Розклад дзвінків",week:"Розклад на тиждень"};
+const DEF_ORDER=["day","bells","week"];
+let order=DEF_ORDER.slice();
+try{const o=JSON.parse(localStorage.getItem("order")||"null");if(Array.isArray(o)&&o.length===DEF_ORDER.length&&DEF_ORDER.every(k=>o.includes(k)))order=o}catch(e){}
+function layout(){
+  const box=$("sections"), els={};
+  box.querySelectorAll("[data-sec]").forEach(e=>{els[e.dataset.sec]=e});
+  const frag=document.createDocumentFragment();
+  for(let i=0;i<order.length;i++){
+    const a=order[i], b=order[i+1];
+    // «Уроки» і «Дзвінки» поруч → два стовпці на широкому екрані
+    if(b&&[a,b].sort().join()==="bells,day"){const p=document.createElement("div");p.className="pair";p.append(els[a],els[b]);frag.append(p);i++}
+    else frag.append(els[a]);
+  }
+  box.replaceChildren(frag);
+}
+function renderOrder(focus){
+  $("order").innerHTML=order.map((k,i)=>`<li><span class="n">${i+1}</span><span>${SECS[k]}</span>
+    <button type="button" data-mv="${k}" data-d="-1" aria-label="${SECS[k]} вище" ${i===0?"disabled":""}>↑</button>
+    <button type="button" data-mv="${k}" data-d="1" aria-label="${SECS[k]} нижче" ${i===order.length-1?"disabled":""}>↓</button></li>`).join("");
+  if(focus){const b=$("order").querySelector(`[data-mv="${focus[0]}"][data-d="${focus[1]}"]:not(:disabled)`)||$("order").querySelector(`[data-mv="${focus[0]}"]:not(:disabled)`);b&&b.focus()}
+}
+function saveOrder(){try{localStorage.setItem("order",JSON.stringify(order))}catch(e){}}
+$("order").addEventListener("click",e=>{
+  const b=e.target.closest("[data-mv]");if(!b)return;
+  const i=order.indexOf(b.dataset.mv), j=i+ +b.dataset.d; if(j<0||j>=order.length)return;
+  [order[i],order[j]]=[order[j],order[i]]; saveOrder(); layout(); renderOrder([b.dataset.mv,b.dataset.d]);
+});
+$("orderReset").addEventListener("click",()=>{order=DEF_ORDER.slice();saveOrder();layout();renderOrder()});
+const menu=$("menu");
+$("menuBtn").addEventListener("click",()=>{renderOrder();renderNotify();if(menu.showModal)menu.showModal();else menu.setAttribute("open","")});
+$("menuClose").addEventListener("click",()=>menu.close?menu.close():menu.removeAttribute("open"));
+menu.addEventListener("click",e=>{if(e.target===menu)menu.close()}); // клік повз панель закриває її
+layout();
+</script>
+</body>
+</html>
